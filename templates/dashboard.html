@@ -1,0 +1,406 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pediatric Disease Diagnostic AI System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+      <div class="container mx-auto px-6 py-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div
+              class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center pulse-ring"
+            >
+              <i class="fas fa-heartbeat text-2xl"></i>
+            </div>
+            <div>
+              <h1 class="text-2xl font-bold">PediatricAI</h1>
+              <p class="text-blue-100 text-sm">
+                Django-Powered Diagnostic System
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-4">
+            <button
+              onclick="generateDemoData()"
+              class="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm hover:bg-white/30 transition"
+            >
+              <i class="fas fa-random mr-2"></i>Generate Demo Patient
+            </button>
+
+            <button
+              id="emergencyBtn"
+              type="button"
+              class="bg-red-600/90 px-5 py-2 rounded-lg backdrop-blur-sm hover:bg-red-600 transition flex items-center font-bold"
+              onclick="triggerEmergency()"
+            >
+              <i class="fas fa-truck-medical mr-2"></i>
+              EMERGENCY — Send to Hospital
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+      <!-- Stats Overview -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div
+          class="bg-white rounded-xl p-6 shadow-md card-hover border-l-4 border-blue-500"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">Total Scans</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="stat-total">
+                {{ total_cases }}
+              </h3>
+            </div>
+            <div class="bg-blue-100 p-3 rounded-lg">
+              <i class="fas fa-stethoscope text-blue-600"></i>
+            </div>
+          </div>
+        </div>
+        <div
+          class="bg-white rounded-xl p-6 shadow-md card-hover border-l-4 border-red-500"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">High Risk Cases</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="stat-high">
+                {{ high_risk_cases }}
+              </h3>
+            </div>
+            <div class="bg-red-100 p-3 rounded-lg">
+              <i class="fas fa-exclamation-triangle text-red-600"></i>
+            </div>
+          </div>
+        </div>
+        <div
+          class="bg-white rounded-xl p-6 shadow-md card-hover border-l-4 border-yellow-500"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">SAM Detected</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="stat-sam">
+                {{ sam_cases }}
+              </h3>
+            </div>
+            <div class="bg-yellow-100 p-3 rounded-lg">
+              <i class="fas fa-weight text-yellow-600"></i>
+            </div>
+          </div>
+        </div>
+        <div
+          class="bg-white rounded-xl p-6 shadow-md card-hover border-l-4 border-green-500"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">System Status</p>
+              <h3 class="text-3xl font-bold text-green-600 mt-1">Active</h3>
+            </div>
+            <div class="bg-green-100 p-3 rounded-lg">
+              <i class="fas fa-check-circle text-green-600"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Column: Patient Input Form -->
+        <div class="lg:col-span-1 space-y-6">
+          <form
+            id="patientForm"
+            method="POST"
+            action="{% url 'analyze' %}"
+            enctype="multipart/form-data"
+            class="space-y-6"
+          >
+            {% csrf_token %}
+
+            <!-- Patient Info Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+              <h3
+                class="text-lg font-bold text-gray-800 mb-4 flex items-center"
+              >
+                <i class="fas fa-user-circle text-indigo-600 mr-2"></i>Patient
+                Information
+              </h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Age (months)</label
+                  >
+                  {{ form.age_months }}
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1"
+                      >Weight (kg)</label
+                    >
+                    {{ form.weight_kg }}
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1"
+                      >MUAC (cm)</label
+                    >
+                    {{ form.muac_cm }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Symptoms -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+              <h3
+                class="text-lg font-bold text-gray-800 mb-4 flex items-center"
+              >
+                <i class="fas fa-clipboard-list text-indigo-600 mr-2"></i
+                >Symptoms Assessment
+              </h3>
+              <div class="space-y-3">
+                {% for field in form %}
+                  {% if field.name in "cough,fever,diarrhea,vomiting,lethargy,wheezing,skin_rash,poor_feeding" %}
+                    <label
+                      class="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition"
+                    >
+                      {{ field }}
+                      <span class="ml-3 text-gray-700">{{ field.label|default:field.name|title }}</span>
+                    </label>
+                  {% endif %}
+                {% endfor %}
+              </div>
+
+            </div>
+
+            <!-- Image Upload -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+              <h3
+                class="text-lg font-bold text-gray-800 mb-4 flex items-center"
+              >
+                <i class="fas fa-camera text-indigo-600 mr-2"></i>Visual
+                Assessment
+              </h3>
+              <div
+                class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-indigo-500 transition cursor-pointer"
+                onclick="document.getElementById('id_patient_image').click()"
+              >
+                {{ form.patient_image }}
+                <div id="uploadPlaceholder">
+                  <i
+                    class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"
+                  ></i>
+                  <p class="text-gray-600">Click to upload patient photo</p>
+                  <p class="text-sm text-gray-400 mt-1">
+                    For AI malnutrition detection
+                  </p>
+                </div>
+                <div id="imagePreview" class="hidden relative">
+                  <img
+                    id="previewImg"
+                    class="w-full h-48 object-cover rounded-lg"
+                  />
+                  <div class="scan-line hidden" id="scanLine"></div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="analyzeBtn"
+              class="w-full gradient-bg text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition transform hover:scale-105 flex items-center justify-center"
+            >
+              <i class="fas fa-brain mr-2"></i>
+              <span>Run AI Diagnosis</span>
+              <i
+                id="loadingSpinner"
+                class="fas fa-spinner fa-spin ml-2 hidden"
+              ></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Column: Results & Analytics -->
+        <div class="lg:col-span-2 space-y-6">
+                <!-- AI Results Panel -->
+          <div id="resultsPanel" class="hidden">
+
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center">
+                  <i class="fas fa-robot text-indigo-600 mr-2"></i>AI Diagnostic
+                  Results
+                </h3>
+                <span
+                  id="resultPatientId"
+                  class="bg-gray-100 px-3 py-1 rounded-full text-sm font-mono"
+                ></span>
+              </div>
+              <div id="diagnosisResults" class="space-y-4">
+                <!-- Results inserted here -->
+              </div>
+            </div>
+
+            <!-- Risk Flags -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div
+                id="flagSam"
+                class="bg-gray-100 rounded-xl p-4 text-center transition-all duration-300"
+              >
+                <i class="fas fa-weight text-3xl text-gray-400 mb-2"></i>
+                <p class="font-semibold text-gray-600">
+                  Severe Acute Malnutrition
+                </p>
+                <p class="text-sm text-gray-500 mt-1" id="samStatus">
+                  Not Detected
+                </p>
+              </div>
+              <div
+                id="flagInfection"
+                class="bg-gray-100 rounded-xl p-4 text-center transition-all duration-300"
+              >
+                <i class="fas fa-virus text-3xl text-gray-400 mb-2"></i>
+                <p class="font-semibold text-gray-600">Recurring Infections</p>
+                <p class="text-sm text-gray-500 mt-1" id="infectionStatus">
+                  Not Detected
+                </p>
+              </div>
+              <div
+                id="flagImmunization"
+                class="bg-gray-100 rounded-xl p-4 text-center transition-all duration-300"
+              >
+                <i class="fas fa-syringe text-3xl text-gray-400 mb-2"></i>
+                <p class="font-semibold text-gray-600">Immunization Status</p>
+                <p class="text-sm text-gray-500 mt-1" id="immunizationStatus">
+                  Check Required
+                </p>
+              </div>
+            </div>
+          </div>
+
+                <!-- Emergency Notifications -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-bell text-red-600 mr-2"></i>Emergency Notifications
+                    </h3>
+
+                    <div class="flex items-center gap-3 mb-4">
+                        <input id="locationInput" type="text" placeholder="Location / Ward (optional)" class="form-input" style="padding:0.6rem 1rem;">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-sm font-medium text-gray-600">Time</th>
+                                    <th class="px-4 py-3 text-sm font-medium text-gray-600">Patient</th>
+                                    <th class="px-4 py-3 text-sm font-medium text-gray-600">Location</th>
+                                    <th class="px-4 py-3 text-sm font-medium text-gray-600">Hospital</th>
+                                    <th class="px-4 py-3 text-sm font-medium text-gray-600">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentEmergencyAlerts" class="divide-y divide-gray-100">
+                                <tr>
+                                    <td colspan="5" class="px-4 py-8 text-center text-gray-400">No emergency alerts yet</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+              <h3 class="text-lg font-bold text-gray-800 mb-4">
+                Disease Probability
+              </h3>
+              <canvas id="diseaseChart"></canvas>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6">
+              <h3 class="text-lg font-bold text-gray-800 mb-4">
+                Risk Analysis History
+              </h3>
+              <canvas id="riskChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Recent Cases -->
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Cases</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-sm font-medium text-gray-600">
+                      Patient ID
+                    </th>
+                    <th class="px-4 py-3 text-sm font-medium text-gray-600">
+                      Age
+                    </th>
+                    <th class="px-4 py-3 text-sm font-medium text-gray-600">
+                      Primary Diagnosis
+                    </th>
+                    <th class="px-4 py-3 text-sm font-medium text-gray-600">
+                      Confidence
+                    </th>
+                    <th class="px-4 py-3 text-sm font-medium text-gray-600">
+                      Risk
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="recentCases" class="divide-y divide-gray-100">
+                  {% for diagnosis in recent_diagnoses %}
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm font-medium text-gray-900">
+                      {{ diagnosis.patient.patient_id }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-600">
+                      {{ diagnosis.patient.age_months }} mo
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-800">
+                      {{ diagnosis.primary_diagnosis }}
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                      <span
+                        class="px-2 py-1 rounded-full text-xs font-semibold {% if diagnosis.confidence_score > 70 %}bg-red-100 text-red-700{% elif diagnosis.confidence_score > 50 %}bg-yellow-100 text-yellow-700{% else %}bg-green-100 text-green-700{% endif %}"
+                      >
+                        {{ diagnosis.confidence_score }}%
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                      <span
+                        class="px-2 py-1 rounded-full text-xs font-semibold {% if diagnosis.risk_level == 'HIGH' %}bg-red-100 text-red-700{% elif diagnosis.risk_level == 'MODERATE' %}bg-yellow-100 text-yellow-700{% else %}bg-green-100 text-green-700{% endif %}"
+                      >
+                        {{ diagnosis.risk_level }}
+                      </span>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="5" class="px-4 py-8 text-center text-gray-400">
+                      No cases analyzed yet
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="{% static 'js/main.js' %}?v=2"></script>
+
+  </body>
+</html>
